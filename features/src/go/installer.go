@@ -18,6 +18,8 @@ import (
 
 var versionRegexp *regexp.Regexp = regexp.MustCompile(`(?m:)^go(?P<raw>(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:([a-z]+)(\d+)?)?)$`)
 
+var golangciLintVersionRegexp *regexp.Regexp = regexp.MustCompile(`^v(?P<raw>(\d+)\.(\d+)\.(\d+))$`)
+
 //////////
 // Main
 //////////
@@ -35,6 +37,8 @@ func runMain() error {
 	downloadUrl := flag.String("downloadUrl", "", "")
 	latestUrl := flag.String("latestUrl", "", "")
 	versionsUrl := flag.String("versionsUrl", "", "")
+	golangciLintVersion := flag.String("golangciLintVersion", "none", "")
+	golangciLintDownloadUrl := flag.String("golangciLintDownloadUrl", "", "")
 	flag.Parse()
 
 	// Load settings from an external file
@@ -45,6 +49,7 @@ func runMain() error {
 	installer.HandleOverride(downloadUrl, "https://dl.google.com/go", "go-download-url")
 	installer.HandleOverride(latestUrl, "https://go.dev/VERSION?m=text", "go-latest-url")
 	installer.HandleOverride(versionsUrl, "https://go.dev/dl/?mode=json&include=all", "go-versions-url")
+	installer.HandleGitHubOverride(golangciLintDownloadUrl, "golangci/golangci-lint", "go-golangci-lint-download-url")
 
 	// Create and process the feature
 	feature := installer.NewFeature("Go", true,
@@ -53,6 +58,10 @@ func runMain() error {
 			DownloadUrl:   *downloadUrl,
 			LatestUrl:     *latestUrl,
 			VersionsUrl:   *versionsUrl,
+		},
+		&golangciLintComponent{
+			ComponentBase: installer.NewComponentBase("golangci-lint", *golangciLintVersion),
+			DownloadUrl:   *golangciLintDownloadUrl,
 		})
 	return feature.Process()
 }
@@ -130,6 +139,58 @@ func (c *goComponent) InstallVersion(version *gover.Version) error {
 	}
 	// Cleanup
 	if err := os.Remove(fileName); err != nil {
+		return err
+	}
+	return nil
+}
+
+//////////
+// golangci-lint
+//////////
+
+type golangciLintComponent struct {
+	*installer.ComponentBase
+	DownloadUrl string
+}
+
+func (c *golangciLintComponent) GetAllVersions() ([]*gover.Version, error) {
+	tags, err := installer.Tools.GitHub.GetTags("golangci", "golangci-lint")
+	if err != nil {
+		return nil, err
+	}
+	return installer.Tools.Versioning.ParseVersionsFromList(tags, golangciLintVersionRegexp, true)
+}
+
+func (c *golangciLintComponent) InstallVersion(version *gover.Version) error {
+	// Download
+	archPart, err := installer.Tools.System.MapArchitecture(map[string]string{
+		installer.AMD64: "amd64",
+		installer.ARM64: "arm64",
+	})
+	if err != nil {
+		return err
+	}
+	fileName := fmt.Sprintf("golangci-lint-%s-linux-%s.tar.gz", version.Raw, archPart)
+	downloadUrl, err := installer.Tools.Http.BuildUrl(c.DownloadUrl, "v"+version.Raw, fileName)
+	if err != nil {
+		return err
+	}
+	if err := installer.Tools.Download.ToFile(downloadUrl, fileName, "golangci-lint"); err != nil {
+		return err
+	}
+	// Extract
+	if err := installer.Tools.Compression.ExtractTarGz(fileName, "golangci-lint", true); err != nil {
+		return err
+	}
+	// Install
+	if err := installer.Tools.System.InstallBinaryToUsrLocalBin("golangci-lint/golangci-lint", "golangci-lint"); err != nil {
+		return err
+	}
+	// Cleanup
+	if err := os.Remove(fileName); err != nil {
+		return err
+	}
+	if err := os.RemoveAll("golangci-lint"); err != nil {
 		return err
 	}
 	return nil

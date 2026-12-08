@@ -1,6 +1,6 @@
 {
     "id": "go",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "name": "Go",
     "description": "Installs Go.",
     "options": {
@@ -13,6 +13,17 @@
             ],
             "default": "latest",
             "description": "The version of Go to install."
+        },
+        "golangciLintVersion": {
+            "type": "string",
+            "proposals": [
+                "latest",
+                "none",
+                "2.5",
+                "2.5.0"
+            ],
+            "default": "none",
+            "description": "The version of golangci-lint to install."
         },
         "downloadUrl": {
             "type": "string",
@@ -31,6 +42,11 @@
             "type": "string",
             "default": "",
             "description": "The URL to fetch the available Go versions from."
+        },
+        "golangciLintDownloadUrl": {
+            "type": "string",
+            "default": "",
+            "description": "The download URL to use for golangci-lint binaries."
         }
     },
     "customizations": {

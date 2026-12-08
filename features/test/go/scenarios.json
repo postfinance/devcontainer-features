@@ -18,5 +18,16 @@
                 "version": "1.23"
             }
         }
+    },
+    "install-golangci-lint": {
+        "build": {
+            "dockerfile": "Dockerfile"
+        },
+        "features": {
+            "./go": {
+                "version": "1.23.1",
+                "golangciLintVersion": "2.5.0"
+            }
+        }
     }
 }
