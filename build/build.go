@@ -106,6 +106,10 @@ func init() {
 	gotaskr.Task("Feature:cypress-deps:Package", func() error { return packageFeature("cypress-deps") })
 	gotaskr.Task("Feature:cypress-deps:Test", func() error { return testFeature("cypress-deps") })
 
+	////////// docker-in
+	gotaskr.Task("Feature:docker-in:Package", func() error { return packageFeature("docker-in") })
+	gotaskr.Task("Feature:docker-in:Test", func() error { return testFeature("docker-in") })
+
 	////////// docker-out
 	gotaskr.Task("Feature:docker-out:Package", func() error { return packageFeature("docker-out") })
 	gotaskr.Task("Feature:docker-out:Test", func() error { return testFeature("docker-out") })
@@ -221,6 +225,10 @@ func init() {
 	////////// vault-cli
 	gotaskr.Task("Feature:vault-cli:Package", func() error { return packageFeature("vault-cli") })
 	gotaskr.Task("Feature:vault-cli:Test", func() error { return testFeature("vault-cli") })
+
+	////////// waza
+	gotaskr.Task("Feature:waza:Package", func() error { return packageFeature("waza") })
+	gotaskr.Task("Feature:waza:Test", func() error { return testFeature("waza") })
 
 	////////// zig
 	gotaskr.Task("Feature:zig:Package", func() error { return packageFeature("zig") })
@@ -401,7 +409,14 @@ func testFeature(featureName string) error {
 				return err
 			}
 
+			// Read the feature json to see if some settings are relevant for build/run
+			featureSpec, err := ParseFeatureJson(copiedFeaturePath)
+			if err != nil {
+				return err
+			}
+
 			// Build the devcontainer
+			log.Information("Building the devcontainer for testing...")
 			imageName := fmt.Sprintf("dev-container-feature-%s-scenario-%s-test", featureName, scenarioName)
 			if err := gotaskr.Tools.DevContainerCli.Build(&gttools.DevContainerCliBuildSettings{
 				ToolSettingsBase: gttools.ToolSettingsBase{OutputToConsole: true},
@@ -415,7 +430,21 @@ func testFeature(featureName string) error {
 			}
 
 			// Run the check in the container
-			checkError := goext.CmdRunners.Console.Run("docker", "run", "-t", "--rm", "-v", "/var/run/docker.sock:/var/run/docker.sock", imageName, "sh", "-c", "/tmp/check.sh")
+			log.Information("Running the check in the container...")
+			runArgs := []string{"run", "-t", "--rm"}
+			if featureSpec.Privileged {
+				runArgs = append(runArgs, "--privileged")
+			}
+			if len(featureSpec.Mounts) > 0 {
+				for _, mount := range featureSpec.Mounts {
+					runArgs = append(runArgs, "-v", fmt.Sprintf("%s:%s", ExpandDevContainerFeatureVars(mount.Source), mount.Target))
+				}
+			}
+			if featureSpec.EntryPoint != "" {
+				runArgs = append(runArgs, "--entrypoint", featureSpec.EntryPoint)
+			}
+			runArgs = append(runArgs, imageName, "sh", "-c", "/tmp/check.sh")
+			checkError := goext.CmdRunners.Console.Run("docker", runArgs...)
 			if checkError != nil {
 				return fmt.Errorf("check failed: %w", checkError)
 			}

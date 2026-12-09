@@ -2,14 +2,13 @@ package main
 
 import (
 	"builder/installer"
+	"builder/shared/docker"
 	"bytes"
 	"flag"
 	"fmt"
 	"os"
-	"os/user"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"text/template"
 
 	"github.com/roemer/gover"
@@ -20,8 +19,6 @@ import (
 //////////
 
 var dockerCliVersionRegexp *regexp.Regexp = regexp.MustCompile(`(?m)^(\d+)\.(\d+)\.(\d+)$`)
-var dockerComposeVersionRegexp *regexp.Regexp = regexp.MustCompile(`(?m)^v(?P<raw>(\d+)\.(\d+)\.(\d+))$`)
-var dockerBuildxVersionRegexp *regexp.Regexp = regexp.MustCompile(`(?m)^v(?P<raw>(\d+)\.(\d+)\.(\d+))$`)
 
 //////////
 // Main
@@ -65,11 +62,11 @@ func runMain() error {
 			VersionsUrl:   *versionsUrl,
 			ConfigPath:    *configPath,
 		},
-		&dockerComposeComponent{
+		&docker.DockerComposeComponent{
 			ComponentBase: installer.NewComponentBase("Docker Compose", *composeVersion),
 			DownloadUrl:   *composeDownloadUrl,
 		},
-		&dockerBuildxComponent{
+		&docker.DockerBuildxComponent{
 			ComponentBase: installer.NewComponentBase("Docker buildx", *buildxVersion),
 			DownloadUrl:   *buildxDownloadUrl,
 		},
@@ -158,39 +155,8 @@ func (c *dockerCliComponent) InstallVersion(version *gover.Version) error {
 		return err
 	}
 	// Copy the default config.json
-	if c.ConfigPath != "" {
-		fileContent, err := installer.ReadFileFromUrlOrLocal(c.ConfigPath)
-		if err != nil {
-			return err
-		}
-		userName := os.Getenv("_REMOTE_USER")
-		homeDir := os.Getenv("_REMOTE_USER_HOME")
-		if homeDir == "" {
-			homeDir = filepath.Join("/home", userName)
-		}
-		dockerDir := filepath.Join(homeDir, ".docker")
-		configDest := filepath.Join(dockerDir, "config.json")
-		// Ensure directory exists
-		if err := os.MkdirAll(dockerDir, 0700); err != nil {
-			return err
-		}
-		// Write config file
-		if err := os.WriteFile(configDest, fileContent, 0600); err != nil {
-			return err
-		}
-		// Set ownership
-		usr, err := user.Lookup(userName)
-		if err != nil {
-			return err
-		}
-		uid, _ := strconv.Atoi(usr.Uid)
-		gid, _ := strconv.Atoi(usr.Gid)
-		if err := os.Chown(dockerDir, uid, gid); err != nil {
-			return err
-		}
-		if err := os.Chown(configDest, uid, gid); err != nil {
-			return err
-		}
+	if err := docker.InstallClientConfig(c.ConfigPath); err != nil {
+		return err
 	}
 
 	return nil
@@ -201,76 +167,4 @@ func (c *dockerCliComponent) getArchitecturePathPart() (string, error) {
 		installer.AMD64: "x86_64",
 		installer.ARM64: "aarch64",
 	})
-}
-
-// Docker Compose
-
-type dockerComposeComponent struct {
-	*installer.ComponentBase
-	DownloadUrl string
-}
-
-func (c *dockerComposeComponent) GetAllVersions() ([]*gover.Version, error) {
-	allTags, err := installer.Tools.GitHub.GetTags("docker", "compose")
-	if err != nil {
-		return nil, err
-	}
-	return installer.Tools.Versioning.ParseVersionsFromList(allTags, dockerComposeVersionRegexp, true)
-}
-
-func (c *dockerComposeComponent) InstallVersion(version *gover.Version) error {
-	// Download the file
-	archPart, err := installer.Tools.System.MapArchitecture(map[string]string{
-		installer.AMD64: "x86_64",
-		installer.ARM64: "aarch64",
-	})
-	if err != nil {
-		return err
-	}
-	// https://github.com/docker/compose/releases/download/v2.39.2/docker-compose-linux-x86_64
-	versionPart := fmt.Sprintf("v%s", version.Raw)
-	downloadUrl, err := installer.Tools.Http.BuildUrl(c.DownloadUrl, versionPart, fmt.Sprintf("docker-compose-linux-%s", archPart))
-	if err != nil {
-		return err
-	}
-	if err := installer.Tools.System.DownloadBinaryToDir(downloadUrl, "Docker Compose", "/usr/local/lib/docker/cli-plugins", "docker-compose"); err != nil {
-		return err
-	}
-	return nil
-}
-
-// Docker buildx
-
-type dockerBuildxComponent struct {
-	*installer.ComponentBase
-	DownloadUrl string
-}
-
-func (c *dockerBuildxComponent) GetAllVersions() ([]*gover.Version, error) {
-	allTags, err := installer.Tools.GitHub.GetTags("docker", "buildx")
-	if err != nil {
-		return nil, err
-	}
-	return installer.Tools.Versioning.ParseVersionsFromList(allTags, dockerBuildxVersionRegexp, true)
-}
-
-func (c *dockerBuildxComponent) InstallVersion(version *gover.Version) error {
-	// Download the file
-	archPart, err := installer.Tools.System.MapArchitecture(map[string]string{
-		installer.AMD64: "amd64",
-		installer.ARM64: "arm64",
-	})
-	if err != nil {
-		return err
-	}
-	// https://github.com/docker/buildx/releases/download/v0.26.1/buildx-v0.26.1.linux-amd64
-	versionPart := fmt.Sprintf("v%s", version.Raw)
-	downloadUrl, err := installer.Tools.Http.BuildUrl(c.DownloadUrl, versionPart, fmt.Sprintf("buildx-%s.linux-%s", versionPart, archPart))
-	if err != nil {
-		return err
-	}
-	if err := installer.Tools.System.DownloadBinaryToDir(downloadUrl, "Docker buildx", "/usr/local/lib/docker/cli-plugins", "docker-buildx"); err != nil {
-		return err
-	}
-	return nil
 }

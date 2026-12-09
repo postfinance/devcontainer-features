@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+set -e
+
+# Wrapper function to only use sudo if not already root
+sudoIf() {
+    if [ "$(id -u)" -ne 0 ]; then
+        sudo "$@"
+    else
+        "$@"
+    fi
+}
+
+# Setup logging
+LOG_DIR=/var/log/feat-docker-in
+LOG_FILE=$LOG_DIR/entrypoint.log
+sudoIf mkdir -p "$LOG_DIR"
+sudoIf chmod 755 "$LOG_DIR"
+
+# Redirect all stdout/stderr to log
+exec > >(sudoIf tee -a "$LOG_FILE") 2>&1
+
+echo "=== Entrypoint Start $(date -Is) ==="
+echo "[entrypoint] Running with args: $*"
+
+# Determine the correct user
+USERNAME="{{ .User }}"
+if [ "${USERNAME}" = "" ]; then
+  USERNAME=$(awk -v val=1000 -F ":" '$3==val{print $1}' /etc/passwd)
+fi
+
+echo "[entrypoint] Running for user: ${USERNAME}"
+
+# Ensure the docker group exists and the user is a member before starting the
+# daemon, so dockerd creates the socket with the correct group ownership
+getent group docker >/dev/null 2>&1 || sudoIf groupadd docker
+sudoIf usermod -aG docker "${USERNAME}" || true
+
+# Ensure runtime directories exist
+sudoIf mkdir -p /run/docker /var/lib/docker /var/lib/containerd
+sudoIf rm -f /var/run/docker.pid
+
+# Start the Docker daemon
+LOG_LEVEL="${DOCKERD_LOG_LEVEL:-info}"
+echo "[entrypoint] Starting dockerd (log-level=${LOG_LEVEL})..."
+sudoIf dockerd \
+  --host=unix:///var/run/docker.sock \
+  --group=docker \
+  --storage-driver=overlay2 \
+  --log-level="${LOG_LEVEL}" &
+
+DOCKERD_PID=$!
+echo "[entrypoint] dockerd pid $DOCKERD_PID"
+
+# Forward termination signals so dockerd gets a chance to shut down cleanly
+shutdown() {
+  echo "[entrypoint] Received signal, stopping dockerd (pid $DOCKERD_PID)..."
+  sudoIf kill -TERM "$DOCKERD_PID" 2>/dev/null || true
+  wait "$DOCKERD_PID" 2>/dev/null || true
+  exit 0
+}
+trap shutdown TERM INT
+
+# Wait for daemon to become ready
+TRIES=0
+until sudoIf docker version >/dev/null 2>&1; do
+  if ! sudoIf kill -0 "$DOCKERD_PID" 2>/dev/null; then
+    echo "[entrypoint] ERROR: dockerd exited during startup!"
+    sudoIf tail -n 50 "$LOG_FILE" || true
+    exit 1
+  fi
+  if [ $TRIES -ge 60 ]; then
+    echo "[entrypoint] ERROR: Docker daemon did not become ready in time!"
+    sudoIf tail -n 50 "$LOG_FILE" || true
+    exit 1
+  fi
+  sleep 1
+  TRIES=$((TRIES+1))
+  echo "[entrypoint] waiting for dockerd... ($TRIES)"
+done
+
+echo "[entrypoint] Docker daemon is ready"
+
+# Ensure the socket is group-accessible even if it predated the group.
+sudoIf chown root:docker /var/run/docker.sock 2>/dev/null || true
+sudoIf chmod 660 /var/run/docker.sock 2>/dev/null || true
+
+# Finish up
+echo "=== Entrypoint Complete $(date -Is) ==="
+
+# Execute whatever commands were passed in. This allows us to set this script as
+# ENTRYPOINT while still executing the default CMD. When no CMD is given, keep
+# the container (and daemon) alive and wait on dockerd so the signal trap works.
+set +e
+if [ "$#" -gt 0 ]; then
+  exec "$@"
+else
+  wait "$DOCKERD_PID"
+fi

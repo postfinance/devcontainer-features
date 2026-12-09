@@ -58,6 +58,8 @@ func runMain() error {
 	installer.HandleOverride(firefoxDownloadUrl, "https://download-installer.cdn.mozilla.net/pub/firefox/releases", "firefox-download-url")
 	installer.HandleOverride(firefoxVersionsUrl, "https://product-details.mozilla.org/1.0/firefox.json", "firefox-versions-url")
 
+	// Fetch the os info
+
 	// Choose the correct chrome component
 	var chromeComponentToInstall installer.IComponent
 	if *useChromeForTesting {
@@ -121,18 +123,16 @@ func (c *chromeComponent) GetAllVersions() ([]*gover.Version, error) {
 
 func (c *chromeComponent) InstallVersion(version *gover.Version) error {
 	archPart, err := installer.Tools.System.MapArchitecture(map[string]string{
-		installer.AMD64: "x86_64",
-		installer.ARM64: "aarch64",
+		installer.AMD64: "amd64",
+		installer.ARM64: "arm64",
 	})
 	if err != nil {
 		return err
 	}
-	if archPart == "aarch64" {
-		return fmt.Errorf("chrome is not available for ARM64")
-	}
+
 	// Download the file
-	fileName := "google-chrome-stable_amd64.deb"
-	downloadUrl := fmt.Sprintf("%s/google-chrome-stable_%s-1_amd64.deb", c.ChromeDownloadBaseUrl, version.Raw)
+	fileName := fmt.Sprintf("google-chrome-stable_%s.deb", archPart)
+	downloadUrl := fmt.Sprintf("%s/google-chrome-stable_%s-1_%s.deb", c.ChromeDownloadBaseUrl, version.Raw, archPart)
 	if err := installer.Tools.Download.ToFile(downloadUrl, fileName, "Chrome"); err != nil {
 		return err
 	}
@@ -187,15 +187,12 @@ func (c *chromeForTestingComponent) GetAllVersions() ([]*gover.Version, error) {
 }
 
 func (c *chromeForTestingComponent) InstallVersion(version *gover.Version) error {
-	archPart, err := installer.Tools.System.MapArchitecture(map[string]string{
-		installer.AMD64: "x86_64",
-		installer.ARM64: "aarch64",
+	_, err := installer.Tools.System.MapArchitecture(map[string]string{
+		installer.AMD64: "amd64",
+		installer.ARM64: "arm64",
 	})
 	if err != nil {
 		return err
-	}
-	if archPart == "aarch64" {
-		return fmt.Errorf("chrome for testing is not available for ARM64")
 	}
 	// Remove /known-good-versions.json from end if present using split
 	downloadBaseUrl := c.TestingVersionsUrl
@@ -247,10 +244,12 @@ func (c *chromeForTestingComponent) InstallVersion(version *gover.Version) error
 		return err
 	}
 
+	libasoundPackageName := chooseLibasoundPackageName()
+
 	// Install dependencies
 	// Taken from https://source.chromium.org/chromium/chromium/src/+/main:chrome/installer/linux/debian/dist_package_versions.json
 	if err := installer.Tools.Apt.InstallDependencies(
-		"libasound2",
+		libasoundPackageName,
 		"libatk-bridge2.0-0",
 		"libatk1.0-0",
 		"libatspi2.0-0",
@@ -341,6 +340,9 @@ func (c *firefoxComponent) InstallVersion(version *gover.Version) error {
 		fileName = "firefox.tar.bz2"
 		downloadUrl = fmt.Sprintf("%s/%s/linux-%s/en-US/firefox-%s.tar.bz2", c.FirefoxDownloadBaseUrl, version.Raw, archPart, version.Raw)
 	}
+	if version.LessThan(gover.ParseSimple("136")) && archPart == "aarch64" {
+		return fmt.Errorf("firefox versions less than 136 are not available for ARM64")
+	}
 	// Download the file
 	if err := installer.Tools.Download.ToFile(downloadUrl, fileName, "Firefox"); err != nil {
 		return err
@@ -356,9 +358,11 @@ func (c *firefoxComponent) InstallVersion(version *gover.Version) error {
 		return err
 	}
 
+	libasoundPackageName := chooseLibasoundPackageName()
+
 	// Install dependencies
 	if err := installer.Tools.Apt.InstallDependencies(
-		"libasound2",
+		libasoundPackageName,
 		"libgtk-3-0",
 		"libx11-xcb1",
 		"libxml2-utils",
@@ -381,4 +385,17 @@ func (c *firefoxComponent) IsFullVersion(referenceVersion *gover.Version) bool {
 		return true
 	}
 	return c.ShouldResolveVersion
+}
+
+func chooseLibasoundPackageName() string {
+	osInfo := installer.Tools.System.OsInfo()
+	if osInfo.IsDebian() && osInfo.MajorVersion() >= 13 {
+		return "libasound2t64"
+	}
+
+	if osInfo.IsUbuntu() && osInfo.MajorVersion() >= 24 {
+		return "libasound2t64"
+	}
+
+	return "libasound2"
 }
