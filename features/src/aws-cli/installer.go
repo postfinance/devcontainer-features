@@ -34,10 +34,7 @@ func runMain() error {
 	downloadUrl := flag.String("downloadUrl", "", "")
 	flag.Parse()
 
-	osInfo, err := installer.Tools.System.GetOsInfo()
-	if err != nil {
-		return err
-	}
+	osInfo := installer.Tools.System.OsInfo()
 	if err := validateOS(osInfo); err != nil {
 		return err
 	}
