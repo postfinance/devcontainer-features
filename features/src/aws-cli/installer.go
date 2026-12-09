@@ -34,6 +34,14 @@ func runMain() error {
 	downloadUrl := flag.String("downloadUrl", "", "")
 	flag.Parse()
 
+	osInfo, err := installer.Tools.System.GetOsInfo()
+	if err != nil {
+		return err
+	}
+	if err := validateOS(osInfo); err != nil {
+		return err
+	}
+
 	// Load settings from an external file
 	if err := installer.LoadOverrides(); err != nil {
 		return err
@@ -49,6 +57,13 @@ func runMain() error {
 			DownloadUrl:   *downloadUrl,
 		})
 	return feature.Process()
+}
+
+func validateOS(osInfo *installer.OsInfo) error {
+	if !osInfo.IsDebian() && !osInfo.IsUbuntu() {
+		return fmt.Errorf("unsupported OS: %s", osInfo.Vendor)
+	}
+	return nil
 }
 
 //////////

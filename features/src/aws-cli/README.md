@@ -24,7 +24,7 @@ Installs the AWS CLI.
 
 ### System Compatibility
 
-Debian, Ubuntu, Alpine
+Debian, Ubuntu
 
 ### Accessed Urls
 
