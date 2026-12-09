@@ -8,7 +8,7 @@
             "type": "string",
             "proposals": [
                 "latest",
-                "2.22.35"
+                "2.43.5"
             ],
             "default": "latest",
             "description": "The version of AWS CLI to install."

@@ -79,7 +79,7 @@ func (c *awsCliComponent) InstallVersion(version *gover.Version) error {
 	}
 
 	// Build the download URL and file name
-	// https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.22.35.zip
+	// https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.43.5.zip
 	fileName := fmt.Sprintf("awscli-exe-linux-%s-%s.zip", archPart, version.Raw)
 	downloadUrl, err := installer.Tools.Http.BuildUrl(c.DownloadUrl, fileName)
 	if err != nil {

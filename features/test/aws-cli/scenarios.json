@@ -5,7 +5,7 @@
         },
         "features": {
             "./aws-cli": {
-                "version": "2.22.35"
+                "version": "2.43.5"
             }
         }
     }

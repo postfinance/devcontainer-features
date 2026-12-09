@@ -17,7 +17,7 @@ Installs the AWS CLI.
 
 | Option | Description | Type | Default Value | Proposals |
 |-----|-----|-----|-----|-----|
-| version | The version of AWS CLI to install. | string | latest | latest, 2.22.35 |
+| version | The version of AWS CLI to install. | string | latest | latest, 2.43.5 |
 | downloadUrl | The download URL to use for AWS CLI binaries. | string | &lt;empty&gt; | https://mycompany.com/artifactory/awscli-remote |
 
 ## Notes
