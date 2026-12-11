@@ -4,4 +4,6 @@
     -version="${VERSION:-"latest"}" \
     -downloadUrl="${DOWNLOADURL:-""}" \
     -latestUrl="${LATESTURL:-""}" \
-    -versionsUrl="${VERSIONSURL:-""}"
+    -versionsUrl="${VERSIONSURL:-""}" \
+    -golangciLintVersion="${GOLANGCILINTVERSION:-"none"}" \
+    -golangciLintDownloadUrl="${GOLANGCILINTDOWNLOADURL:-""}"
