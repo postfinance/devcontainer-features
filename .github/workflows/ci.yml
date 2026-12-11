@@ -82,6 +82,7 @@ jobs:
       matrix:
         feature: [
           "apm",
+          "aws-cli",
           "browsers",
           "build-essential",
           "claude-code",
