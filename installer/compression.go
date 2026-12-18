@@ -19,6 +19,16 @@ import (
 
 type compression struct{}
 
+// Returns true if the given file has an extension that can be handled by Extract.
+func (c *compression) IsArchive(filePath string) bool {
+	for _, suffix := range []string{".zip", ".tar.gz", ".tar.xz", ".tar.bz2"} {
+		if strings.HasSuffix(filePath, suffix) {
+			return true
+		}
+	}
+	return false
+}
+
 // Extracts the given file according to the file ending
 func (c *compression) Extract(filePath string, dstPath string, withoutRootFolder bool) error {
 	switch {

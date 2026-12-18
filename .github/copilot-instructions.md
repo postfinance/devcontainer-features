@@ -34,6 +34,7 @@
 ## Integration Points
 - Features can be used in any devcontainer by referencing the published image/tag.
 - Download and version resolution logic is centralized in Go utilities under `installer/`.
+- Tools distributed as GitHub release assets should use `installer.GitHubReleaseComponent` (see `installer/github_release.go`) instead of a custom component.
 - Global overrides are supported via environment variables or files (see `README.md`).
 
 ## Examples

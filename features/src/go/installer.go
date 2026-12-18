@@ -49,7 +49,6 @@ func runMain() error {
 	installer.HandleOverride(downloadUrl, "https://dl.google.com/go", "go-download-url")
 	installer.HandleOverride(latestUrl, "https://go.dev/VERSION?m=text", "go-latest-url")
 	installer.HandleOverride(versionsUrl, "https://go.dev/dl/?mode=json&include=all", "go-versions-url")
-	installer.HandleGitHubOverride(golangciLintDownloadUrl, "golangci/golangci-lint", "go-golangci-lint-download-url")
 
 	// Create and process the feature
 	feature := installer.NewFeature("Go", true,
@@ -59,9 +58,14 @@ func runMain() error {
 			LatestUrl:     *latestUrl,
 			VersionsUrl:   *versionsUrl,
 		},
-		&golangciLintComponent{
-			ComponentBase: installer.NewComponentBase("golangci-lint", *golangciLintVersion),
-			DownloadUrl:   *golangciLintDownloadUrl,
+		&installer.GitHubReleaseComponent{
+			ComponentBase:   installer.NewComponentBase("golangci-lint", *golangciLintVersion),
+			Repository:      "golangci/golangci-lint",
+			DownloadUrl:     *golangciLintDownloadUrl,
+			OverrideKey:     "go-golangci-lint-download-url",
+			AssetName:       "golangci-lint-{version}-linux-{arch}.tar.gz",
+			StripRootFolder: true,
+			Binary:          "golangci-lint",
 		})
 	return feature.Process()
 }
