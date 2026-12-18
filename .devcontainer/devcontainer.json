@@ -7,16 +7,26 @@
 		"GOMODCACHE": "${containerWorkspaceFolder}/.go_cache"
 	},
 	"features": {
-		"ghcr.io/postfinance/devcontainer-features/go:1.0.0": {
+		"ghcr.io/postfinance/devcontainer-features/go:1.1.0": {
 			"version": "1.26.5"
 		},
-		"ghcr.io/postfinance/devcontainer-features/docker-out:1.1.0": {
+		"ghcr.io/postfinance/devcontainer-features/docker-out:1.2.0": {
 			"version": "29.6.2",
 			"composeVersion": "5.3.1",
 			"buildxVersion": "0.35.0"
 		},
-		"ghcr.io/devcontainers-extra/features/devcontainers-cli:1": {}
+		"ghcr.io/postfinance/devcontainer-features/node:1.0.1": {
+			"version": "24.24.0",
+			"npmVersion": "included"
+		},
+		"ghcr.io/devcontainers-extra/features/devcontainers-cli:1": {
+			"version": "0.93.0"
+		}
 	},
+	"overrideFeatureInstallOrder": [
+		"ghcr.io/postfinance/devcontainer-features/node",
+		"ghcr.io/devcontainers-extra/features/devcontainers-cli"
+	],
 	"customizations": {
 		"vscode": {
 			"extensions": [

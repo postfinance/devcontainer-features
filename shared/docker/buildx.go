@@ -1,45 +1,16 @@
 package docker
 
-import (
-	"builder/installer"
-	"fmt"
-	"regexp"
+import "builder/installer"
 
-	"github.com/roemer/gover"
-)
-
-var dockerBuildxVersionRegexp *regexp.Regexp = regexp.MustCompile(`(?m)^v(?P<raw>(\d+)\.(\d+)\.(\d+))$`)
-
-type DockerBuildxComponent struct {
-	*installer.ComponentBase
-	DownloadUrl string
-}
-
-func (c *DockerBuildxComponent) GetAllVersions() ([]*gover.Version, error) {
-	allTags, err := installer.Tools.GitHub.GetTags("docker", "buildx")
-	if err != nil {
-		return nil, err
+// Creates the component to install the Docker buildx CLI plugin.
+func NewDockerBuildxComponent(version string, downloadUrl string, overrideKey string) *installer.GitHubReleaseComponent {
+	return &installer.GitHubReleaseComponent{
+		ComponentBase: installer.NewComponentBase("Docker buildx", version),
+		Repository:    "docker/buildx",
+		DownloadUrl:   downloadUrl,
+		OverrideKey:   overrideKey,
+		AssetName:     "buildx-v{version}.linux-{arch}",
+		Binary:        "docker-buildx",
+		BinDir:        "/usr/local/lib/docker/cli-plugins",
 	}
-	return installer.Tools.Versioning.ParseVersionsFromList(allTags, dockerBuildxVersionRegexp, true)
-}
-
-func (c *DockerBuildxComponent) InstallVersion(version *gover.Version) error {
-	// Download the file
-	archPart, err := installer.Tools.System.MapArchitecture(map[string]string{
-		installer.AMD64: "amd64",
-		installer.ARM64: "arm64",
-	})
-	if err != nil {
-		return err
-	}
-	// https://github.com/docker/buildx/releases/download/v0.26.1/buildx-v0.26.1.linux-amd64
-	versionPart := fmt.Sprintf("v%s", version.Raw)
-	downloadUrl, err := installer.Tools.Http.BuildUrl(c.DownloadUrl, versionPart, fmt.Sprintf("buildx-%s.linux-%s", versionPart, archPart))
-	if err != nil {
-		return err
-	}
-	if err := installer.Tools.System.DownloadBinaryToDir(downloadUrl, "Docker buildx", "/usr/local/lib/docker/cli-plugins", "docker-buildx"); err != nil {
-		return err
-	}
-	return nil
 }
