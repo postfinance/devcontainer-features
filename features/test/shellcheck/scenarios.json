@@ -1,0 +1,12 @@
+{
+    "install": {
+        "build": {
+            "dockerfile": "Dockerfile"
+        },
+        "features": {
+            "./shellcheck": {
+                "version": "0.10.0"
+            }
+        }
+    }
+}

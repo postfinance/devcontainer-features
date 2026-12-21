@@ -206,6 +206,14 @@ func init() {
 	gotaskr.Task("Feature:rust:Package", func() error { return packageFeature("rust") })
 	gotaskr.Task("Feature:rust:Test", func() error { return testFeature("rust") })
 
+	////////// shellcheck
+	gotaskr.Task("Feature:shellcheck:Package", func() error { return packageFeature("shellcheck") })
+	gotaskr.Task("Feature:shellcheck:Test", func() error { return testFeature("shellcheck") })
+
+	////////// shfmt
+	gotaskr.Task("Feature:shfmt:Package", func() error { return packageFeature("shfmt") })
+	gotaskr.Task("Feature:shfmt:Test", func() error { return testFeature("shfmt") })
+
 	////////// sonar-scanner-cli
 	gotaskr.Task("Feature:sonar-scanner-cli:Package", func() error { return packageFeature("sonar-scanner-cli") })
 	gotaskr.Task("Feature:sonar-scanner-cli:Test", func() error { return testFeature("sonar-scanner-cli") })

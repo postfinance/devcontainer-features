@@ -46,6 +46,8 @@ Below is a list with included features, click on the link for more details.
 | [playwright-deps](./features/src/playwright-deps/README.md) | Installs all dependencies required to run Playwright. |
 | [python](./features/src/python/README.md) | Installs Python. |
 | [rust](./features/src/rust/README.md) | A package which installs Rust, common Rust utilities and their required dependencies. |
+| [shellcheck](./features/src/shellcheck/README.md) | Installs ShellCheck. |
+| [shfmt](./features/src/shfmt/README.md) | Installs shfmt. |
 | [sonar-scanner-cli](./features/src/sonar-scanner-cli/README.md) | Installs the SonarScanner CLI. |
 | [system-packages](./features/src/system-packages/README.md) | Install arbitrary system packages using the system package manager. |
 | [terraform](./features/src/terraform/README.md) | Installs the Terraform CLI. |
