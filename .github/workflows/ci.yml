@@ -112,6 +112,8 @@ jobs:
           "playwright-deps",
           "python",
           "rust",
+          "shellcheck",
+          "shfmt",
           "sonar-scanner-cli",
           "system-packages",
           "terraform",

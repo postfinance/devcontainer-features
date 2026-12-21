@@ -1,0 +1,26 @@
+{
+    "id": "shellcheck",
+    "version": "1.0.0",
+    "name": "ShellCheck",
+    "description": "Installs ShellCheck.",
+    "options": {
+        "version": {
+            "type": "string",
+            "proposals": [
+                "latest",
+                "0.10.0",
+                "0.9"
+            ],
+            "default": "latest",
+            "description": "The version of ShellCheck to install."
+        },
+        "downloadUrl": {
+            "type": "string",
+            "default": "",
+            "proposals": [
+                "https://mycompany.com/artifactory/github-releases-remote"
+            ],
+            "description": "The download URL to use for ShellCheck binaries."
+        }
+    }
+}

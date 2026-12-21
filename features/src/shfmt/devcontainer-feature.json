@@ -1,0 +1,26 @@
+{
+    "id": "shfmt",
+    "version": "1.0.0",
+    "name": "shfmt",
+    "description": "Installs shfmt.",
+    "options": {
+        "version": {
+            "type": "string",
+            "proposals": [
+                "latest",
+                "3.10.0",
+                "3.9"
+            ],
+            "default": "latest",
+            "description": "The version of shfmt to install."
+        },
+        "downloadUrl": {
+            "type": "string",
+            "default": "",
+            "proposals": [
+                "https://mycompany.com/artifactory/github-releases-remote"
+            ],
+            "description": "The download URL to use for shfmt binaries."
+        }
+    }
+}

@@ -1,0 +1,12 @@
+{
+    "install": {
+        "build": {
+            "dockerfile": "Dockerfile"
+        },
+        "features": {
+            "./shfmt": {
+                "version": "3.10.0"
+            }
+        }
+    }
+}
