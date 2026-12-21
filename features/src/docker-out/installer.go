@@ -50,8 +50,6 @@ func runMain() error {
 
 	installer.HandleOverride(downloadUrl, "https://download.docker.com/linux/static/stable", "docker-out-download-url")
 	installer.HandleOverride(versionsUrl, "https://download.docker.com/linux/static/stable", "docker-out-versions-url")
-	installer.HandleGitHubOverride(composeDownloadUrl, "docker/compose", "docker-out-compose-download-url")
-	installer.HandleGitHubOverride(buildxDownloadUrl, "docker/buildx", "docker-out-buildx-download-url")
 	installer.HandleOverride(configPath, "", "docker-out-config-path")
 
 	// Create and process the feature
@@ -62,14 +60,8 @@ func runMain() error {
 			VersionsUrl:   *versionsUrl,
 			ConfigPath:    *configPath,
 		},
-		&docker.DockerComposeComponent{
-			ComponentBase: installer.NewComponentBase("Docker Compose", *composeVersion),
-			DownloadUrl:   *composeDownloadUrl,
-		},
-		&docker.DockerBuildxComponent{
-			ComponentBase: installer.NewComponentBase("Docker buildx", *buildxVersion),
-			DownloadUrl:   *buildxDownloadUrl,
-		},
+		docker.NewDockerComposeComponent(*composeVersion, *composeDownloadUrl, "docker-out-compose-download-url"),
+		docker.NewDockerBuildxComponent(*buildxVersion, *buildxDownloadUrl, "docker-out-buildx-download-url"),
 	)
 	return feature.Process()
 }

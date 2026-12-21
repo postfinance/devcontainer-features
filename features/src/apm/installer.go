@@ -5,17 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"path/filepath"
-	"regexp"
-
-	"github.com/roemer/gover"
 )
-
-//////////
-// Configuration
-//////////
-
-var versionRegex *regexp.Regexp = regexp.MustCompile(`(?m)^v(?P<raw>(\d+)\.(\d+)\.(\d+))$`)
 
 //////////
 // Main
@@ -47,82 +37,20 @@ func runMain() error {
 		return err
 	}
 
-	// Apply override logic for URLs
-	installer.HandleGitHubOverride(downloadUrl, "microsoft/apm", "apm-download-url")
-
 	// Create and process the feature
 	feature := installer.NewFeature("APM", true,
-		&apmComponent{
+		&installer.GitHubReleaseComponent{
 			ComponentBase: installer.NewComponentBase("APM", *version),
+			Repository:    "microsoft/apm",
 			DownloadUrl:   *downloadUrl,
+			OverrideKey:   "apm-download-url",
+			ArchMapping:   map[string]string{installer.AMD64: "x86_64", installer.ARM64: "arm64"},
+			AssetName:     "apm-linux-{arch}.tar.gz",
+			// Keep the whole archive in /opt/apm to preserve the dependencies.
+			// Can be simplified if the release is changed to a single binary.
+			InstallDir:      "/opt/apm",
+			StripRootFolder: true,
+			Binary:          "apm",
 		})
 	return feature.Process()
-}
-
-//////////
-// Implementation
-//////////
-
-type apmComponent struct {
-	*installer.ComponentBase
-	DownloadUrl string
-}
-
-func (c *apmComponent) GetAllVersions() ([]*gover.Version, error) {
-	tags, err := installer.Tools.GitHub.GetTags("microsoft", "apm")
-	if err != nil {
-		return nil, err
-	}
-	return installer.Tools.Versioning.ParseVersionsFromList(tags, versionRegex, true)
-}
-
-func (c *apmComponent) InstallVersion(version *gover.Version) error {
-	archPart, err := installer.Tools.System.MapArchitecture(map[string]string{
-		installer.AMD64: "x86_64",
-		installer.ARM64: "arm64",
-	})
-	if err != nil {
-		return err
-	}
-
-	// Download the archive
-	archiveName := fmt.Sprintf("apm-linux-%s", archPart)
-	fileName := archiveName + ".tar.gz"
-	downloadUrl, err := installer.Tools.Http.BuildUrl(c.DownloadUrl, "v"+version.Raw, fileName)
-	if err != nil {
-		return err
-	}
-	if err := installer.Tools.Download.ToFile(downloadUrl, fileName, "APM"); err != nil {
-		return err
-	}
-	defer os.Remove(fileName)
-
-	// Extract to a temp directory
-	tempDir, err := os.MkdirTemp("", "apm-extract")
-	if err != nil {
-		return err
-	}
-	defer os.RemoveAll(tempDir)
-
-	if err := installer.Tools.Compression.ExtractTarGz(fileName, tempDir, false); err != nil {
-		return err
-	}
-
-	// Move the extracted archive directory to /opt/apm to preserve the depencencies
-	// Can be simplified if the release is changed to a single binary
-	installDir := "/opt/apm"
-	if err := os.RemoveAll(installDir); err != nil && !os.IsNotExist(err) {
-		return err
-	}
-	if err := os.MkdirAll(installDir, 0755); err != nil {
-		return err
-	}
-	extractedDir := filepath.Join(tempDir, archiveName)
-	if err := installer.Tools.FileSystem.MoveFolder(extractedDir, installDir, false); err != nil {
-		return err
-	}
-
-	// Create a symlink from /usr/local/bin/apm to the installed binary
-	binaryPath := filepath.Join(installDir, "apm")
-	return installer.Tools.FileSystem.CreateSymLink(binaryPath, "/usr/local/bin/apm", false)
 }
